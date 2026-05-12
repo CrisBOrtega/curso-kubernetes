@@ -1,77 +1,64 @@
-## 1. Implementación del Servicio: Estilo Idiomático Kotlin
+## Capa de Presentación: REST Controller
 
-La implementación de la interfaz `UsuarioService` (capa de negocio) se realiza delegando las operaciones al repositorio, pero aprovechando las características nativas de Kotlin para un código más limpio y seguro.
-
-
-## 2. Recomendaciones de Arquitectura: Null Safety vs Optional
-
-Al diseñar la capa de servicio en un ecosistema Spring Boot con Kotlin, surge el debate sobre cómo manejar los valores nulos al consultar la base de datos (por ejemplo, cuando un ID no existe).
-
-Aunque Spring Data (basado en Java) retorna un `java.util.Optional` por defecto en su método `findById`, **la mejor práctica en Kotlin es utilizar su sistema nativo de Null Safety (`Tipo?`)**.
-
-### ¿Por qué elegir el estilo idiomático de Kotlin (`?`) sobre `Optional`?
-
-1. **Rendimiento y Eficiencia de Memoria:**
-   `Optional` es una clase envoltorio (wrapper). Al usarla, la Máquina Virtual de Java (JVM) debe instanciar un objeto adicional en memoria solo para "envolver" al usuario. El sistema de Null Safety de Kotlin (`?`) se maneja a nivel del compilador, evaluando los nulos sin crear objetos extra bajo el capó.
-2. **Sintaxis más Limpia y Expresiva:**
-   El consumo de estos servicios en los Controladores REST resulta mucho más limpio gracias al operador Elvis (`?:`).
-    * *Con Kotlin nativo:* `val user = service.buscarPorId(1) ?: throw NotFoundException()`
-    * *Con Optional:* `val user = service.buscarPorId(1).orElseThrow { NotFoundException() }`
-
----
-
-### Implementación Completa (Estilo Idiomático)
-
-A continuación, se presenta la arquitectura recomendada para la capa de negocio aplicando estos principios.
-
-#### 1. La Interfaz (`UsuarioService.kt`)
-Define el contrato de las operaciones CRUD, estableciendo que la búsqueda por ID puede retornar nulo de forma segura.
+El controlador expone nuestra lógica de negocio a través de una API REST. Al utilizar Kotlin, podemos aprovechar las *Scope Functions* (`let`) y el operador Elvis (`?:`) para manejar las respuestas HTTP y los valores nulos (`Usuario?`) de forma elegante y declarativa, eliminando por completo los bloques `if-else`.
 
 ```kotlin
-interface UsuarioService {
-    
-    // Retorna una lista estructurada con todos los registros
-    fun listarTodos(): List<Usuario>
-    
-    // Retorna un Usuario nulable (Usuario?) previendo que el ID no exista
-    fun buscarPorId(id: Long): Usuario?
-    
-    // Recibe el objeto, lo persiste y retorna la instancia con su ID autogenerado
-    fun guardar(usuario: Usuario): Usuario
-    
-    // Ejecuta la eliminación basada en la clave primaria
-    fun eliminar(id: Long)
-}
-```
-#### 2. La implementacion (`UsuarioServiceImpl.kt`)
-```kotlin
-@Service
-class UsuarioServiceImpl(
-private val usuarioRepository: UsuarioRepository
-): UsuarioService {
-override fun listarTodos(): List<Usuario> {
-// findAll() nativo retorna un Iterable<Usuario>.
-// Usamos la función de extensión .toList() de Kotlin para convertirlo
-// limpiamente y cumplir con el contrato de nuestra interfaz.
-return usuarioRepository.findAll().toList()
-}
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.*
 
-    override fun buscarPorId(id: Long): Usuario? {
-        // Usamos la extensión "findByIdOrNull" que Spring Boot creó
-        // específicamente para Kotlin. Desempaqueta el Optional automáticamente.
-        return usuarioRepository.findByIdOrNull(id)
+@RestController
+@RequestMapping("/api/usuarios")
+class UsuarioController(
+    private val usuarioService: UsuarioService
+) {
+
+    // 1. CREATE (POST)
+    @PostMapping
+    fun crear(@RequestBody usuario: Usuario): ResponseEntity<Usuario> {
+        val nuevoUsuario = usuarioService.guardar(usuario)
+        // Retornamos 201 Created cuando se inserta un nuevo recurso
+        return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario)
     }
 
-    override fun guardar(usuario: Usuario): Usuario {
-        // save() funciona igual que en Java, pero aprovechamos que en Kotlin
-        // no necesitamos escribir "return" si usáramos la sintaxis de expresión
-        // (aunque aquí mantenemos la estructura de bloque por legibilidad).
-        return usuarioRepository.save(usuario)
+    // 2. READ ALL (GET)
+    @GetMapping
+    fun listarTodos(): ResponseEntity<List<Usuario>> {
+        // Retornamos 200 OK con la lista de usuarios
+        return ResponseEntity.ok(usuarioService.listarTodos())
     }
 
-    override fun eliminar(id: Long) {
-        // Simplemente delegamos la eliminación al repositorio.
-        usuarioRepository.deleteById(id)
+    // 3. READ BY ID (GET)
+    @GetMapping("/{id}")
+    fun buscarPorId(@PathVariable id: Long): ResponseEntity<Usuario> {
+        // Si buscarPorId retorna un usuario, entra al "let" y retorna 200 OK.
+        // Si retorna null, salta al operador Elvis "?:" y retorna 404 Not Found.
+        return usuarioService.buscarPorId(id)
+            ?.let { usuarioEncontrado -> ResponseEntity.ok(usuarioEncontrado) }
+            ?: ResponseEntity.notFound().build()
+    }
+
+    // 4. UPDATE (PUT)
+    @PutMapping("/{id}")
+    fun actualizar(@PathVariable id: Long, @RequestBody usuarioActualizado: Usuario): ResponseEntity<Usuario> {
+        return usuarioService.buscarPorId(id)?.let { usuarioExistente ->
+            // Actualizamos solo los campos permitidos, manteniendo el ID original
+            usuarioExistente.username = usuarioActualizado.username
+            usuarioExistente.email = usuarioActualizado.email
+            usuarioExistente.password = usuarioActualizado.password
+            
+            val usuarioGuardado = usuarioService.guardar(usuarioExistente)
+            ResponseEntity.ok(usuarioGuardado)
+        } ?: ResponseEntity.notFound().build()
+    }
+
+    // 5. DELETE (DELETE)
+    @DeleteMapping("/{id}")
+    fun eliminar(@PathVariable id: Long): ResponseEntity<Void> {
+        return usuarioService.buscarPorId(id)?.let {
+            usuarioService.eliminar(id)
+            // Retornamos 204 No Content para indicar que se borró con éxito y no hay cuerpo en la respuesta
+            ResponseEntity.noContent().build<Void>()
+        } ?: ResponseEntity.notFound().build()
     }
 }
-```
