@@ -16,6 +16,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>mscv-usuarios</module>
+        <module>mscv-cursos</module>
     </modules>
 
     <properties>
