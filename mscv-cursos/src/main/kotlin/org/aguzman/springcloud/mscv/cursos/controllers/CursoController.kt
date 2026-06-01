@@ -1,9 +1,11 @@
 package org.aguzman.springcloud.mscv.cursos.controllers
 
+import jakarta.validation.Valid
 import org.aguzman.springcloud.mscv.cursos.entity.Curso
 import org.aguzman.springcloud.mscv.cursos.services.ICursoService
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.validation.BindingResult
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -17,8 +19,15 @@ import org.springframework.web.bind.annotation.RestController
 class CursoController (
     private val service: ICursoService
 ){
+
+
     @PostMapping
-    fun crear(@RequestBody curso: Curso) : ResponseEntity<Curso> {
+    fun crear(@Valid @RequestBody curso: Curso, result: BindingResult) : ResponseEntity<Any> {
+        if(result.hasErrors()){
+            var errores = result.fieldErrors.associate{ err-> err.field to "El campo ${err.field} ${err.defaultMessage}" }
+            return ResponseEntity.badRequest().body(errores)
+
+        }
         val nuevoCurso = service.save(curso)
         return ResponseEntity(nuevoCurso, HttpStatus.CREATED)
     }

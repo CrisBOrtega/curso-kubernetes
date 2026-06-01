@@ -7,6 +7,9 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import jakarta.validation.constraints.Email
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 
 @Entity
 @Table(name = "usuarios")
@@ -17,14 +20,20 @@ class Usuario (
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null,
 
+    @NotBlank
     @Column(nullable = false, unique = true, length = 50)
-    var username: String,
+    var username: String = "",
 
+    @NotEmpty
+    @NotBlank
+    @Email
     @Column(nullable = false, unique = true, length = 100)
-    var email: String,
+    var email: String = "",
 
+    @NotEmpty
+    @NotBlank
     @Column(nullable = false)
-    var password: String
+    var password: String = ""
 ){
     // Sobrescribir equals y hashCode basándose ÚNICAMENTE en el ID es una práctica
     // clave en entidades JPA para evitar problemas en colecciones (Set, List)

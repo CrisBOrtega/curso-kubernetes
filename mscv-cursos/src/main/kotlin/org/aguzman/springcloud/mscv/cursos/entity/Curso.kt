@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import jakarta.validation.constraints.NotEmpty
 
 @Entity
 @Table(name = "cursos")
@@ -15,8 +16,9 @@ class Curso (
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null,
 
+    @NotEmpty
     @Column(nullable = false, unique = true, length = 50)
-    var nombre: String
+    var nombre: String = ""
 ){
     // Sobrescribir equals y hashCode basándose ÚNICAMENTE en el ID es una práctica
     // clave en entidades JPA para evitar problemas en colecciones (Set, List)

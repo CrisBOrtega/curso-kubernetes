@@ -33,4 +33,8 @@ class UsuarioServiceImpl(
         // Simplemente delegamos la eliminación al repositorio.
         usuarioRepository.deleteById(id)
     }
+
+    override fun porEmail(email: String): Usuario? {
+        return usuarioRepository.porEmail(email)
+    }
 }
