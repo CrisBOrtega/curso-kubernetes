@@ -1,5 +1,6 @@
 package org.aguzman.springcloud.mscv.cursos.services
 
+import org.aguzman.springcloud.mscv.cursos.clients.UsuarioClientRest
 import org.aguzman.springcloud.mscv.cursos.entity.Curso
 import org.aguzman.springcloud.mscv.cursos.entity.Usuario
 import org.aguzman.springcloud.mscv.cursos.repositories.CursoRepository
@@ -10,7 +11,9 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 @Transactional(readOnly = true)
 class CursoServiceImpl(
-    private val cursoRepository: CursoRepository
+    private val cursoRepository: CursoRepository,
+    private val client: UsuarioClientRest
+
 ): ICursoService {
 
 
