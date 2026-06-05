@@ -1,12 +1,16 @@
 package org.aguzman.springcloud.mscv.cursos.entity
 
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
 import jakarta.validation.constraints.NotEmpty
+import org.aguzman.springcloud.mscv.cursos.entity.CursoUsuario
 
 @Entity
 @Table(name = "cursos")
@@ -18,7 +22,18 @@ class Curso (
 
     @NotEmpty
     @Column(nullable = false, unique = true, length = 50)
-    var nombre: String = ""
+    var nombre: String = "",
+
+    @OneToMany(
+        cascade = [CascadeType.ALL],
+        orphanRemoval = true,
+    )
+    @JoinColumn(name = "curso_id")
+    var cursosUsuarios: MutableList<CursoUsuario> = mutableListOf(),
+
+    @Transient
+    var usuarios: MutableList<Usuario> = mutableListOf(),
+
 ){
     // Sobrescribir equals y hashCode basándose ÚNICAMENTE en el ID es una práctica
     // clave en entidades JPA para evitar problemas en colecciones (Set, List)
@@ -31,5 +46,14 @@ class Curso (
 
     override fun hashCode(): Int {
         return javaClass.hashCode()
+    }
+
+
+    fun addCursoUsuario(cursoUsuario: CursoUsuario){
+        cursosUsuarios.add(cursoUsuario)
+    }
+
+    fun removeCursoUsuario(cursoUsuario: CursoUsuario){
+        cursosUsuarios.remove(cursoUsuario)
     }
 }

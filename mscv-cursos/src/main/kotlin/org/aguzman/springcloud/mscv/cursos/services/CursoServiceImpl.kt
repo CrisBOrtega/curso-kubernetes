@@ -1,6 +1,7 @@
 package org.aguzman.springcloud.mscv.cursos.services
 
 import org.aguzman.springcloud.mscv.cursos.entity.Curso
+import org.aguzman.springcloud.mscv.cursos.entity.Usuario
 import org.aguzman.springcloud.mscv.cursos.repositories.CursoRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
@@ -30,5 +31,26 @@ class CursoServiceImpl(
 
     override fun existsById(id: Long): Curso? {
         return cursoRepository.findByIdOrNull(id)
+    }
+
+    override fun asignarUsuario(
+        usuario: Usuario,
+        cursoId: Long
+    ): Usuario? {
+        TODO("Not yet implemented")
+    }
+
+    override fun crearUsuario(
+        usuario: Usuario,
+        cursoId: Long
+    ): Usuario? {
+        TODO("Not yet implemented")
+    }
+
+    override fun eliminarUsuario(
+        usuario: Usuario,
+        cursoId: Long
+    ): Usuario? {
+        TODO("Not yet implemented")
     }
 }

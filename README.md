@@ -1,64 +1,37 @@
-## Capa de Presentación: REST Controller
+# Resumen de Cambios: Relación entre Cursos y Usuarios
 
-El controlador expone nuestra lógica de negocio a través de una API REST. Al utilizar Kotlin, podemos aprovechar las *Scope Functions* (`let`) y el operador Elvis (`?:`) para manejar las respuestas HTTP y los valores nulos (`Usuario?`) de forma elegante y declarativa, eliminando por completo los bloques `if-else`.
+Se muestra la evolución de la capa de dominio y de servicios en el microservicio de Spring Boot (`mscv-cursos`). El objetivo principal de estos cambios es establecer la estructura necesaria para vincular **Cursos** con **Usuarios**.
 
-```kotlin
-import org.springframework.http.HttpStatus
-import org.springframework.http.ResponseEntity
-import org.springframework.web.bind.annotation.*
+A continuación, se detalla la explicación de los cambios archivo por archivo:
 
-@RestController
-@RequestMapping("/api/usuarios")
-class UsuarioController(
-    private val usuarioService: UsuarioService
-) {
+## 1. `Curso.kt` (Entidad Principal)
+Se ha modificado la entidad `Curso` para soportar la relación con los usuarios que pertenezcan a él.
+* **Relación `@OneToMany`:** Se agregó el atributo `cursosUsuarios`, que es una lista de objetos `CursoUsuario`. Se configuró con `CascadeType.ALL` y `orphanRemoval = true`, lo que significa que el ciclo de vida de estos registros dependerá completamente del curso (si se borra un curso o se remueve un elemento de la lista, se borrará en la base de datos).
+* **Atributo `@Transient`:** Se añadió una lista `usuarios` (de tipo `Usuario`). Al estar marcada como `@Transient`, JPA no intentará guardarla en la base de datos. Servirá para poblar los datos completos de los usuarios (probablemente trayéndolos de otro microservicio) y mostrarlos en las respuestas JSON.
+* **Métodos auxiliares:** Se agregaron `addCursoUsuario` y `removeCursoUsuario` para manejar correctamente la adición y eliminación de elementos en la lista de `cursosUsuarios`, manteniendo la sincronización orientada a objetos.
 
-    // 1. CREATE (POST)
-    @PostMapping
-    fun crear(@RequestBody usuario: Usuario): ResponseEntity<Usuario> {
-        val nuevoUsuario = usuarioService.guardar(usuario)
-        // Retornamos 201 Created cuando se inserta un nuevo recurso
-        return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario)
-    }
+## 2. `CursoUsuario.kt` (Entidad Intermedia / Relación)
+Este archivo pasó de ser una clase vacía a una entidad completa de JPA (`@Entity`).
+* **Mapeo a tabla:** Se mapeará a la tabla `cursos_usuarios` en la base de datos.
+* **Estructura:** Contiene su propia llave primaria autoincremental (`id`) y guarda la referencia al usuario a través del campo `usuarioId` (el cual es único para evitar que el mismo usuario se asigne varias veces de la misma manera, aunque la restricción de unicidad aquí es global al campo, revisar si aplica a nivel de tabla completa o par curso-usuario).
+* **`equals`:** Se sobrescribió el método `equals` basándose en el `id` para que la gestión de estas entidades dentro de colecciones (como la lista en `Curso`) funcione de forma óptima y sin errores.
 
-    // 2. READ ALL (GET)
-    @GetMapping
-    fun listarTodos(): ResponseEntity<List<Usuario>> {
-        // Retornamos 200 OK con la lista de usuarios
-        return ResponseEntity.ok(usuarioService.listarTodos())
-    }
+## 3. `Usuario.kt` (Modelo de Datos)
+Pasó de ser una clase vacía a un modelo de datos estructurado.
+* Se le añadieron las propiedades clásicas de un usuario: `id`, `username`, `email` y `password`.
+* *Nota:* No está anotada con `@Entity`, lo que refuerza la idea de que los usuarios se gestionan en otro microservicio y esta clase actúa como un DTO (Data Transfer Object) o modelo de dominio para mapear la información que llega por red.
 
-    // 3. READ BY ID (GET)
-    @GetMapping("/{id}")
-    fun buscarPorId(@PathVariable id: Long): ResponseEntity<Usuario> {
-        // Si buscarPorId retorna un usuario, entra al "let" y retorna 200 OK.
-        // Si retorna null, salta al operador Elvis "?:" y retorna 404 Not Found.
-        return usuarioService.buscarPorId(id)
-            ?.let { usuarioEncontrado -> ResponseEntity.ok(usuarioEncontrado) }
-            ?: ResponseEntity.notFound().build()
-    }
+## 4. `ICursoService.kt` (Interfaz del Servicio)
+Se amplió el contrato del servicio de cursos para incluir operaciones relacionadas con la gestión de usuarios dentro de un curso específico.
+* Se agregaron las firmas para tres nuevos métodos:
+    * `asignarUsuario(usuario: Usuario, cursoId: Long)`: Para vincular un usuario existente a un curso.
+    * `crearUsuario(usuario: Usuario, cursoId: Long)`: Probablemente para crear el usuario en el microservicio correspondiente y de paso asignarlo al curso.
+    * `eliminarUsuario(usuario: Usuario, cursoId: Long)`: Para desvincular a un usuario del curso.
 
-    // 4. UPDATE (PUT)
-    @PutMapping("/{id}")
-    fun actualizar(@PathVariable id: Long, @RequestBody usuarioActualizado: Usuario): ResponseEntity<Usuario> {
-        return usuarioService.buscarPorId(id)?.let { usuarioExistente ->
-            // Actualizamos solo los campos permitidos, manteniendo el ID original
-            usuarioExistente.username = usuarioActualizado.username
-            usuarioExistente.email = usuarioActualizado.email
-            usuarioExistente.password = usuarioActualizado.password
-            
-            val usuarioGuardado = usuarioService.guardar(usuarioExistente)
-            ResponseEntity.ok(usuarioGuardado)
-        } ?: ResponseEntity.notFound().build()
-    }
+## 5. `CursoServiceImpl.kt` (Implementación del Servicio)
+Se añadieron las implementaciones obligatorias de los nuevos métodos definidos en la interfaz `ICursoService`.
+* Actualmente, estos métodos (`asignarUsuario`, `crearUsuario`, `eliminarUsuario`) arrojan un error `TODO("Not yet implemented")`. El próximo paso en el desarrollo será programar la lógica de negocio real de estas funciones.
 
-    // 5. DELETE (DELETE)
-    @DeleteMapping("/{id}")
-    fun eliminar(@PathVariable id: Long): ResponseEntity<Void> {
-        return usuarioService.buscarPorId(id)?.let {
-            usuarioService.eliminar(id)
-            // Retornamos 204 No Content para indicar que se borró con éxito y no hay cuerpo en la respuesta
-            ResponseEntity.noContent().build<Void>()
-        } ?: ResponseEntity.notFound().build()
-    }
-}
+---
+**Conclusión:**
+Estos cambios preparan el terreno para que el microservicio de cursos pueda registrar qué usuarios están inscritos o asignados a cada curso, utilizando el patrón de almacenar solo el ID del usuario (`CursoUsuario`) y manteniendo la información transitoria en memoria (`Usuario`) para evitar acoplamiento fuerte en la base de datos con el microservicio de usuarios.}
