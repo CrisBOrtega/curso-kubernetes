@@ -2,6 +2,7 @@ package org.aguzman.springcloud.mscv.cursos.services
 
 import org.aguzman.springcloud.mscv.cursos.clients.UsuarioClientRest
 import org.aguzman.springcloud.mscv.cursos.entity.Curso
+import org.aguzman.springcloud.mscv.cursos.entity.CursoUsuario
 import org.aguzman.springcloud.mscv.cursos.entity.Usuario
 import org.aguzman.springcloud.mscv.cursos.repositories.CursoRepository
 import org.springframework.data.repository.findByIdOrNull
@@ -40,20 +41,77 @@ class CursoServiceImpl(
         usuario: Usuario,
         cursoId: Long
     ): Usuario? {
-        TODO("Not yet implemented")
+        // 1. Buscamos el curso en el repositorio (retorna un Optional)
+        val o = cursoRepository.findById(cursoId)
+        if (o.isPresent) {
+            // 2. Obtenemos el usuario desde el cliente Feign/WebClient
+            val usuarioMscv = client.detalle(usuario.id)
+
+            // 3. Obtenemos el curso y creamos la asociación
+            val curso = o.get()
+            val cursoUsuario = CursoUsuario().apply {
+                usuarioId = usuarioMscv?.id
+            }
+
+            // 4. Agregamos el cursoUsuario y guardamos
+            curso.addCursoUsuario(cursoUsuario)
+            cursoRepository.save(curso) // Recuerda pasar el 'curso' como argumento al save
+
+            // 5. Retornamos el usuario encontrado
+            return usuarioMscv
+        }
+        return null
     }
 
     override fun crearUsuario(
         usuario: Usuario,
         cursoId: Long
     ): Usuario? {
-        TODO("Not yet implemented")
+        // 1. Buscamos el curso en el repositorio (retorna un Optional)
+        val o = cursoRepository.findById(cursoId)
+        if (o.isPresent) {
+            // 2. Obtenemos el usuario desde el cliente Feign/WebClient
+            val usuarioMscv = client.crear(usuario)
+
+            // 3. Obtenemos el curso y creamos la asociación
+            val curso = o.get()
+            val cursoUsuario = CursoUsuario().apply {
+                usuarioId = usuarioMscv?.id
+            }
+
+            // 4. Agregamos el cursoUsuario y guardamos
+            curso.addCursoUsuario(cursoUsuario)
+            cursoRepository.save(curso) // Recuerda pasar el 'curso' como argumento al save
+
+            // 5. Retornamos el usuario encontrado
+            return usuarioMscv
+        }
+        return null
     }
 
     override fun eliminarUsuario(
         usuario: Usuario,
         cursoId: Long
     ): Usuario? {
-        TODO("Not yet implemented")
+        // 1. Buscamos el curso en el repositorio (retorna un Optional)
+        val o = cursoRepository.findById(cursoId)
+        if (o.isPresent) {
+            // 2. Obtenemos el usuario desde el cliente Feign/WebClient
+            val usuarioMscv = client.detalle(usuario.id)
+
+            // 3. Obtenemos el curso y creamos la asociación
+            val curso = o.get()
+            val cursoUsuario = CursoUsuario().apply {
+                usuarioId = usuarioMscv?.id
+            }
+
+            // 4. Agregamos el cursoUsuario y guardamos
+            curso.removeCursoUsuario(cursoUsuario)
+            cursoRepository.save(curso) // Recuerda pasar el 'curso' como argumento al save
+
+            // 5. Retornamos el usuario encontrado
+            return usuarioMscv
+        }
+        return null
     }
 }

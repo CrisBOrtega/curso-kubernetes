@@ -45,15 +45,17 @@ class Curso (
     }
 
     override fun hashCode(): Int {
-        return javaClass.hashCode()
+        return id?.hashCode() ?: javaClass.hashCode()
     }
 
 
     fun addCursoUsuario(cursoUsuario: CursoUsuario){
-        cursosUsuarios.add(cursoUsuario)
+        cursosUsuarios += cursoUsuario
+
     }
 
     fun removeCursoUsuario(cursoUsuario: CursoUsuario){
-        cursosUsuarios.remove(cursoUsuario)
+        cursosUsuarios -= cursoUsuario
+
     }
 }
