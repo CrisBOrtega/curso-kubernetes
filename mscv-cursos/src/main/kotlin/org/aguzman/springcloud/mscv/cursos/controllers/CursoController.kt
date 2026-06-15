@@ -1,8 +1,11 @@
 package org.aguzman.springcloud.mscv.cursos.controllers
 
+import feign.FeignException
 import jakarta.validation.Valid
 import org.aguzman.springcloud.mscv.cursos.entity.Curso
+import org.aguzman.springcloud.mscv.cursos.entity.Usuario
 import org.aguzman.springcloud.mscv.cursos.services.ICursoService
+import java.util.Optional
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.validation.BindingResult
@@ -10,6 +13,7 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -31,6 +35,70 @@ class CursoController (
         val nuevoCurso = service.save(curso)
         return ResponseEntity(nuevoCurso, HttpStatus.CREATED)
     }
+
+
+    @PutMapping("/asignar-usuario/{cursoId}")
+    fun asignarUsuario(
+        @RequestBody usuario: Usuario ,
+        @PathVariable cursoId: Long ): ResponseEntity<*> {
+            return try {
+                val usuarioAsignado = service.asignarUsuario(usuario, cursoId)
+                // Evaluamos el resultado de forma fluida
+                if (usuarioAsignado != null) {
+                    ResponseEntity.status(HttpStatus.CREATED).body(usuarioAsignado)
+                } else {
+                    ResponseEntity.notFound().build<Any>()
+                }
+            }catch (e: FeignException){
+                // Manejo de la excepción de comunicación con el microservicio
+                ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    mapOf("mensaje" to "No existe el usuario por el id o error en la comunicacion: ${e.message}")
+                )
+            }
+    }
+
+
+    @PostMapping("/crear-usuario/{cursoId}")
+    fun crearUsuario(
+        @RequestBody usuario: Usuario ,
+        @PathVariable cursoId: Long ): ResponseEntity<*> {
+        return try {
+            val usuarioAsignado = service.crearUsuario(usuario, cursoId)
+            // Evaluamos el resultado de forma fluida
+            if (usuarioAsignado != null) {
+                ResponseEntity.status(HttpStatus.CREATED).body(usuarioAsignado)
+            } else {
+                ResponseEntity.notFound().build<Any>()
+            }
+        }catch (e: FeignException){
+            // Manejo de la excepción de comunicación con el microservicio
+            ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                mapOf("mensaje" to "No se pudo crear el usuario o error en la comunicacion: ${e.message}")
+            )
+        }
+    }
+
+
+    @DeleteMapping("/eliminar-usuario/{cursoId}")
+    fun eliminarUsuario(
+        @RequestBody usuario: Usuario ,
+        @PathVariable cursoId: Long ): ResponseEntity<*> {
+        return try {
+            val usuarioAsignado = service.eliminarUsuario(usuario, cursoId)
+            // Evaluamos el resultado de forma fluida
+            if (usuarioAsignado != null) {
+                ResponseEntity.status(HttpStatus.CREATED).body(usuarioAsignado)
+            } else {
+                ResponseEntity.notFound().build<Any>()
+            }
+        }catch (e: FeignException){
+            // Manejo de la excepción de comunicación con el microservicio
+            ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                mapOf("mensaje" to "No se elimino el usuario por el id o error en la comunicacion: ${e.message}")
+            )
+        }
+    }
+
 
     // 2. READ ALL (GET)
     @GetMapping

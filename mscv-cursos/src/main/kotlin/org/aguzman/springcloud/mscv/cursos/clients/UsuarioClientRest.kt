@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 
 
-@FeignClient(name = "mscv-usuarios" , url = "localhost:8001")
+@FeignClient(name = "mscv-usuarios" , url = "localhost:8001/api/usuarios")
 interface UsuarioClientRest {
 
     @GetMapping("/{id}")

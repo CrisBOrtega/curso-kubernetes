@@ -37,32 +37,33 @@ class CursoServiceImpl(
         return cursoRepository.findByIdOrNull(id)
     }
 
+    @Transactional
     override fun asignarUsuario(
         usuario: Usuario,
         cursoId: Long
     ): Usuario? {
-        // 1. Buscamos el curso en el repositorio (retorna un Optional)
-        val o = cursoRepository.findById(cursoId)
-        if (o.isPresent) {
+        // 1. Buscamos el curso en el repositorio y lo convertimos a un tipo nulleable de Kotlin
+        val curso = cursoRepository.findById(cursoId).orElse(null)
+
+        // Si el curso existe (no es nulo), ejecutamos todo el bloque
+        return curso?.let{ cursoExistente ->
             // 2. Obtenemos el usuario desde el cliente Feign/WebClient
             val usuarioMscv = client.detalle(usuario.id)
-
             // 3. Obtenemos el curso y creamos la asociación
-            val curso = o.get()
             val cursoUsuario = CursoUsuario().apply {
                 usuarioId = usuarioMscv?.id
             }
 
             // 4. Agregamos el cursoUsuario y guardamos
-            curso.addCursoUsuario(cursoUsuario)
-            cursoRepository.save(curso) // Recuerda pasar el 'curso' como argumento al save
+            cursoExistente.addCursoUsuario(cursoUsuario)
+            cursoRepository.save(cursoExistente)
 
             // 5. Retornamos el usuario encontrado
-            return usuarioMscv
-        }
-        return null
+            usuarioMscv
+        }// Si curso es null, automáticamente se salta el bloque y retorna null
     }
 
+    @Transactional
     override fun crearUsuario(
         usuario: Usuario,
         cursoId: Long
@@ -89,6 +90,7 @@ class CursoServiceImpl(
         return null
     }
 
+    @Transactional
     override fun eliminarUsuario(
         usuario: Usuario,
         cursoId: Long
