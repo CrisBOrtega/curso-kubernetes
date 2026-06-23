@@ -9,5 +9,6 @@ interface UsuarioService {
     fun guardar(usuario: Usuario): Usuario
     fun eliminar(id: Long)
     fun porEmail(email: String): Usuario ?
+    fun  listarPorIds(ids: Iterable<Long>): List<Usuario>
 
 }

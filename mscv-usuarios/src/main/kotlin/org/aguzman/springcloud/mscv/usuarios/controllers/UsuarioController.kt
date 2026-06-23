@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.util.Collections
 
@@ -68,7 +69,11 @@ class UsuarioController (
             } ?: ResponseEntity.notFound().build()
     }
 
-    // 6. READ BY EMAIL (GET)
+    // 6. BUSCAR POR IDS DE USUARIOS
+    @GetMapping("/usuarios-por-curso")
+    fun listarAlumnosPorCurso(@RequestParam ids: List<Long>): ResponseEntity<Any> {
+        return ResponseEntity.ok(service.listarPorIds(ids))
+    }
 
 
 

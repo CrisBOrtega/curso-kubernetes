@@ -37,4 +37,8 @@ class UsuarioServiceImpl(
     override fun porEmail(email: String): Usuario? {
         return usuarioRepository.porEmail(email)
     }
+
+    override fun listarPorIds(ids: Iterable<Long>): List<Usuario> {
+        return usuarioRepository.findAllById(ids) as List<Usuario>;
+    }
 }
