@@ -111,7 +111,7 @@ class CursoController (
     fun buscar(@PathVariable id: Long): ResponseEntity<Curso> {
         // Si buscarPorId retorna un usuario, entra al "let" y retorna 200 OK.
         // Si retorna null, salta al operador Elvis "?:" y retorna 404 Not Found.
-        return service.existsById(id)
+        return service.porIdConUsuarios(id)
             ?.let { cursoEncontrado -> ResponseEntity.ok(cursoEncontrado) }
             ?: ResponseEntity.notFound().build()
     }

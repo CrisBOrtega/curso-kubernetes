@@ -8,6 +8,7 @@ import org.aguzman.springcloud.mscv.cursos.repositories.CursoRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.util.stream.Collectors
 
 @Service
 @Transactional(readOnly = true)
@@ -32,9 +33,24 @@ class CursoServiceImpl(
         cursoRepository.deleteById(id)
     }
 
-
+    @Transactional(readOnly = true)
     override fun existsById(id: Long): Curso? {
         return cursoRepository.findByIdOrNull(id)
+    }
+
+    @Transactional
+    override fun porIdConUsuarios(id: Long): Curso? {
+        val curso = cursoRepository.findById(id).orElse(null) ?: return null
+        val cu = curso.cursosUsuarios
+        if(!cu.isNullOrEmpty()){
+           val ids: MutableList<Long> = curso.cursosUsuarios.stream().map {
+               cus -> cus.usuarioId
+           }.collect(Collectors.toList())
+
+            val usuarios: MutableList<Usuario> = client.listarAlumnosPorCurso(ids) as MutableList<Usuario>
+            curso.usuarios = usuarios
+        }
+        return curso
     }
 
     @Transactional

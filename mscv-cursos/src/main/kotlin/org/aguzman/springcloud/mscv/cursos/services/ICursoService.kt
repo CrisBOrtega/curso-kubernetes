@@ -9,9 +9,11 @@ interface ICursoService {
     fun save(curso: Curso): Curso
     fun delete(id: Long)
     fun existsById(id: Long): Curso?
+    fun porIdConUsuarios(id: Long): Curso?
 
     fun asignarUsuario(usuario: Usuario, cursoId: Long): Usuario?
     fun crearUsuario(usuario: Usuario, cursoId: Long): Usuario?
     fun eliminarUsuario(usuario: Usuario, cursoId: Long): Usuario?
+
 
 }
