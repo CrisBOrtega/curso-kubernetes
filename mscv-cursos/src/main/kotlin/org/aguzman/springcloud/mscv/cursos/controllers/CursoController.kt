@@ -128,4 +128,13 @@ class CursoController (
 
 
 
+    @DeleteMapping("eliminar-usuario/{id}")
+    fun eliminarCursoUsuarioPorId(@PathVariable id: Long): ResponseEntity<Any> {
+        service.eliminarCursoUsuarioPorId(id)
+        return ResponseEntity.noContent().build()
+    }
+
+
+
+
 }

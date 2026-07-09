@@ -1,13 +1,17 @@
 package org.aguzman.springcloud.mscv.usuarios.services
 
+import org.aguzman.springcloud.mscv.usuarios.clients.CursoClientRest
 import org.aguzman.springcloud.mscv.usuarios.models.entity.Usuario
 import org.aguzman.springcloud.mscv.usuarios.repositories.UsuarioRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 @Service
+@Transactional
 class UsuarioServiceImpl(
-    private val usuarioRepository: UsuarioRepository
+    private val usuarioRepository: UsuarioRepository,
+    private val client: CursoClientRest
 ): UsuarioService {
     override fun listarTodos(): List<Usuario> {
         // findAll() nativo retorna un Iterable<Usuario>.
@@ -32,6 +36,7 @@ class UsuarioServiceImpl(
     override fun eliminar(id: Long) {
         // Simplemente delegamos la eliminación al repositorio.
         usuarioRepository.deleteById(id)
+        client.eliminarCursoUsuarioPorId(id)
     }
 
     override fun porEmail(email: String): Usuario? {

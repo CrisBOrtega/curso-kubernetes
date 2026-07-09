@@ -54,6 +54,11 @@ class CursoServiceImpl(
     }
 
     @Transactional
+    override fun eliminarCursoUsuarioPorId(id: Long) {
+        cursoRepository.eliminarCursoUsuarioPorId(id)
+    }
+
+    @Transactional
     override fun asignarUsuario(
         usuario: Usuario,
         cursoId: Long
